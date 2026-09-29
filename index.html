@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dr.Sum連携×Copilot活用とBox×Copilot方式判別 調査報告書</title>
+<style>
+  :root{
+    --ink:#1f2937; --sub:#4b5563; --line:#d1d5db; --bg:#f6f8fa; --card:#ffffff;
+    --accent:#0e7490; --accent-l:#e3f3f7; --navy:#134e5e;
+    --ok:#166534; --ok-bg:#dcfce7; --mid:#92400e; --mid-bg:#fef3c7;
+    --ng:#6b7280; --ng-bg:#e5e7eb; --fix:#b91c1c; --fix-bg:#fee2e2;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; font-family:"Yu Gothic UI","Meiryo","Hiragino Sans",sans-serif; color:var(--ink); background:var(--bg); line-height:1.8; font-size:15px;}
+  .secret{background:#7f1d1d; color:#fff; text-align:center; font-size:13px; font-weight:700; padding:6px 12px; letter-spacing:.06em;}
+  header{background:linear-gradient(135deg,#0b3a47 0%,#0e7490 100%); color:#fff; padding:34px 24px 26px;}
+  header h1{margin:0 0 8px; font-size:24px;}
+  header .lead{opacity:.92; font-size:14px; max-width:1000px;}
+  header .meta{margin-top:12px; font-size:12.5px; opacity:.85;}
+  main{max-width:1100px; margin:0 auto; padding:24px 20px 80px;}
+  section{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:26px 28px; margin:22px 0;}
+  h2{font-size:20px; color:var(--navy); border-left:6px solid var(--accent); padding-left:12px; margin:6px 0 16px;}
+  h3{font-size:16.5px; color:var(--accent); margin:24px 0 8px; border-bottom:1px dashed var(--line); padding-bottom:4px;}
+  h4{font-size:15px; margin:18px 0 6px; color:var(--navy);}
+  p{margin:8px 0;}
+  ul,ol{margin:8px 0; padding-left:24px;}
+  li{margin:5px 0;}
+  a{color:var(--accent); text-decoration:none;}
+  a:hover{text-decoration:underline;}
+  table{border-collapse:collapse; width:100%; margin:12px 0; font-size:13.5px; background:#fff;}
+  th,td{border:1px solid var(--line); padding:7px 10px; vertical-align:top; text-align:left;}
+  th{background:var(--accent-l); color:var(--navy); font-weight:600;}
+  .tw{overflow-x:auto;}
+  .badge{display:inline-block; font-size:11px; font-weight:600; border-radius:4px; padding:1px 7px; margin-left:4px; white-space:nowrap; vertical-align:middle;}
+  .b-ok{color:var(--ok); background:var(--ok-bg);}
+  .b-mid{color:var(--mid); background:var(--mid-bg);}
+  .b-ng{color:var(--ng); background:var(--ng-bg);}
+  .b-rec{color:#fff; background:var(--accent);}
+  .note{background:#ecfeff; border-left:4px solid var(--accent); padding:10px 14px; border-radius:0 6px 6px 0; margin:12px 0; font-size:13.5px;}
+  .warn{background:#fff7ed; border-left:4px solid #ea580c; padding:10px 14px; border-radius:0 6px 6px 0; margin:12px 0; font-size:13.5px;}
+  .danger{background:var(--fix-bg); border-left:4px solid var(--fix); padding:10px 14px; border-radius:0 6px 6px 0; margin:12px 0; font-size:13.5px;}
+  .toc{columns:2; column-gap:32px; font-size:14px;}
+  .toc li{break-inside:avoid;}
+  .flow{background:#f8fafc; border:1px solid var(--line); border-radius:8px; padding:12px 16px; margin:10px 0; font-size:13.5px; line-height:2;}
+  .flow b{color:var(--navy);}
+  footer{max-width:1100px; margin:0 auto; padding:0 20px 40px; color:var(--sub); font-size:12.5px;}
+  .small{font-size:12.5px; color:var(--sub);}
+  @media (max-width:760px){ .toc{columns:1;} section{padding:18px 16px;} }
+</style>
+</head>
+<body>
+<div class="secret">取り扱い注意 — 内部検討用。参画先固有の前提(監査法人とのRCM対象外合意)を含む。クライアント提出時は該当箇所を再構成し「貴社」表記とすること</div>
+<header>
+  <h1>Dr.Sum連携基盤×Copilot活用(クッション設計)/ Box×Copilot連携方式の判別 — 調査報告書</h1>
+  <div class="lead">管理部門の対応範疇として掲げられた2テーマ——①基幹システム→Dr.Sum連携基盤を活用したCopilot活用(直接DB接続は内部統制上不可のため緩衝層が必要)、②文書に記載された「Box×Copilot連携」の方式特定——について、製品仕様・内部統制の論拠・設計パターン・判別方法を一次情報で調査し整理した。</div>
+  <div class="meta">作成日: 2026-08-31 ｜ 調査: マルチエージェント8方面(Web調査301回)+敵対的検証24クレーム<b>全件confirmed</b> ｜ 一次情報源: ウイングアーク1st公式・Box公式・Microsoft Learn・金融庁/経産省/JICPA公表資料 ｜ バッジ: <span class="badge b-ok">一次資料確認</span> <span class="badge b-mid">二次情報・推定</span> <span class="badge b-ng">未確認</span> <span class="badge b-rec">推奨たたき台</span></div>
+</header>
+<main>
+
+<section id="summary">
+<h2>0. 結論サマリー</h2>
+<h3>テーマ①: Dr.Sum×Copilot — 結論の骨子</h3>
+<ol>
+  <li><b>好都合な事実: ウイングアーク1stはM365 Copilot/Copilot Studio向けの公式コネクタ・プラグイン・エージェントを提供していない</b>(2026年8月末時点、日英調査で不存在を確認)。つまり「うっかり繋がる」経路は存在せず、接続するなら全てこちらの設計判断による意図的な構築になる——統制の主導権はこちら側にある。</li>
+  <li><b>名称の罠: 「Dr.Sum Copilot」はM365 Copilotとは無関係</b>。SQL生成・解説を行うDr.Sum側の開発支援機能(顧客契約のOpenAI/Azure OpenAI APIキー持ち込み型)であり、社内資料でこの名前が出てきても M365 Copilot連携を意味しない。</li>
+  <li><b>クッションの本命は「一方向バッチコピー」2案</b>: (A)Dr.Sumの定型レポートをPDF/PPTX化してSharePointへ自動配置(最小構成)、(B)Dr.Sum→Dataverseへの一方向コピー→Copilot Studioナレッジ(構造化データの本命)。<b>Excel/CSVファイルをSharePointに置く案はM365 Copilotのセマンティックインデックス対象外のため回答品質が出ない</b>(公式仕様で確認)——ここが設計の最大の落とし穴。</li>
+  <li><b>ただし着手前に監査法人との前提整理が必須</b>。現在のRCM対象外合意は「基幹と一切連携していない」という全称前提であり、どんなにクッションを挟んでも「基幹由来データをCopilotが参照する」構成はこの文言に触れる。技術設計より先に「一方向・読み取り専用・抽出データのみ」という前提文言の再定義を監査法人と協議するのが正順(協議用の論点リストを5-4に用意)。</li>
+</ol>
+<h3>テーマ②: Box×Copilot — 結論の骨子</h3>
+<ol>
+  <li><b>「Box×Copilot連携」は実在する方式が4系統あり、文書の記載だけでは特定できない</b>: (1)エージェント方式=Box AI Agent for Microsoft 365 Copilot(2025年5月発表・提供中・初期は読み取り専用・インデックス不要)、(2)MCP方式=Box MCP Server(2025年8月GA)×Copilot Studio、(3)Synced型Copilotコネクタ=Box社製(申請制・<b>コンテンツがM365側インデックスへ複製される</b>)、(4)Power Platform標準Boxコネクタ/Box APIカスタム。</li>
+  <li><b>判別は管理画面で数分でできる</b>(7章にチェックリスト)。最短は M365管理センター「Copilot>コネクタ>Your connections」にBox行があるか(あればSynced)、エージェント管理にBoxがあるか(あればエージェント方式)、Copilot Studioのツール一覧にBox MCP/Boxコネクタがあるか(あればMCP/API方式)。</li>
+  <li><b>統制上の要点</b>: PurviewのDLP for M365 CopilotはBoxコンテンツに効かない(適用条件に含まれない)ため、機微制御はBox側(Shield分類・<b>MCPツールの「読み取り専用のみ有効」強制</b>)で担保する設計になる。エージェント方式は初期リリース読み取り専用だが、2026年4月にMicrosoftが書き込み系ワークフローの追加を予告済み——「参照系のみ」を維持するなら機能拡張の監視が運用課題。</li>
+</ol>
+</section>
+
+<section id="toc">
+<h2>目次</h2>
+<ol class="toc">
+  <li><a href="#premise">前提整理: RCM合意とテーマ①の緊張関係</a></li>
+  <li><a href="#drsum">Dr.Sumの製品全景とデータの出入口</a></li>
+  <li><a href="#wingarc">ウイングアークのAI対応の現在地</a></li>
+  <li><a href="#ictrl">内部統制の論拠整理(J-SOX/IPE/EUC/生成AI)</a></li>
+  <li><a href="#cushion">クッション設計パターン比較と推奨たたき台</a></li>
+  <li><a href="#box">Box×Copilot 4方式の全体マップ</a></li>
+  <li><a href="#identify">方式判別ガイド(どの画面を見るか)</a></li>
+  <li><a href="#boxgov">Box方式別の統制・監査比較</a></li>
+  <li><a href="#unverified">未確認事項</a></li>
+  <li><a href="#sources">主要出典</a></li>
+</ol>
+</section>
+
+<section id="premise">
+<h2>1. 前提整理: RCM合意とテーマ①の緊張関係(最初に共有すべき事実)</h2>
+<p>テーマ①を技術論に入る前に、一つだけ構造的な事実を整理しておく。</p>
+<div class="danger"><b>現在のRCM対象外の根拠は「M365 Copilotは基幹システムと一切連携していない」という全称条件である。</b>Dr.Sumは基幹データを取り込むDWHであり、Dr.Sum由来のデータをCopilotに参照させる構成は、クッションの有無・読み取り専用か否かに関わらず、この文言の解釈に必ず触れる。したがって本テーマの正しい進め方は「①監査法人と前提文言の再整理(例:『基幹への実行時接続はなく、統制されたバッチ抽出データのみを参照』への改定可否)→ ②合意された枠内でクッションを設計」の順であり、技術構築が先行してはならない。</div>
+<p>一方で、これは「できない」という意味ではない。4章で見る通り、内部統制の実務では「参照・可視化のみの層は統制負担を軽減できる」「基幹に触れるIDを抽出ジョブに限定し、利用者は読み取り専用コピーに本人権限でアクセスする」という設計は監査説明が成立しやすい型として知られている。要は<b>「白紙の掛け声」を、監査法人に説明可能な設計図に翻訳してから動く</b>——それがこの報告書の役割になる。5-4に協議用の論点リストを用意した。</p>
+</section>
+
+<section id="drsum">
+<h2>2. Dr.Sumの製品全景とデータの出入口</h2>
+<h3>2-1. 製品の現在地 <span class="badge b-ok">公式確認済</span></h3>
+<ul>
+  <li>現行GAは<b>Ver.5.7</b>(2023年12月19日提供開始)。Ver.6.0は先行紹介段階でGA発表なし(2026年8月末時点)。提供形態はオンプレミス版(月額120,900円〜税別)/Dr.Sum Cloud(UI 10ユーザー込み月額15万円〜税別)/大容量向けG model。導入実績8,000社以上。</li>
+  <li>構成要素: 本体DB+<b>Datalizer</b>(Excel/Web集計UI。<b>Excel/CSV/PDF出力あり、出力アイコンの権限制御可</b>)+<b>Dr.Sum Connect</b>(DataSpider OEMのノーコードETL。スケジュール/ファイル/HTTP等のトリガ、CSV出力スクリプト可)+DataLoader(DB間同期・差分更新)+File Upload Agent等。</li>
+</ul>
+<h3>2-2. データの出入口(クッション設計の材料)</h3>
+<div class="tw"><table>
+  <tr><th>方向</th><th>経路</th><th>要点</th></tr>
+  <tr><td rowspan="4"><b>出口</b><br>(Dr.Sum→外部)</td><td>ODBC/JDBC/.NET/Java API(Development Kit)</td><td>外部アプリからのSQL参照の基本経路。Power Query(データフロー)のODBC取込にも使える</td></tr>
+  <tr><td>外部BI接続</td><td><b>Power BI Desktop/Service対応</b>(公式対応マトリクス。ServiceはOn-premisesデータゲートウェイ要)、Tableau Desktop/Server、Qlik Sense。Tableau Cloudは非対応</td></tr>
+  <tr><td>ファイル出力</td><td>Datalizerの手動出力(Excel/CSV/PDF)+<b>Dr.Sum ConnectのETLでCSV出力を自動化</b>(公式サンプルあり)。2026年8月にはクラウドETL「TROCCO」のDr.Sumコネクタも正式リリース</td></tr>
+  <tr><td>Web API(Cloud Hub)</td><td>死活監視・スクリプト実行・ファイル授受の<b>管理系API</b>であり、汎用のデータ照会REST APIではない(誤解しやすい点)</td></tr>
+  <tr><td><b>入口</b><br>(基幹→Dr.Sum)</td><td>ODBC/JDBC/OCI取込、Dr.Sum Connect、DataLoader、TROCCO</td><td>SQL Server/Oracle/PostgreSQL/DB2(AS400含む)等に公式対応。<b>基幹に触れるのはこの取込ジョブのID</b>という既存構造は、クッション設計でもそのまま活かせる</td></tr>
+</table></div>
+<h3>2-3. 統制側の機能 <span class="badge b-ok">マニュアル確認済</span></h3>
+<ul>
+  <li><b>権限3層</b>: システム権限/データベース権限/オブジェクト権限(テーブル・ビュー単位の表示制御。ビュー系は参照のみで書込権限を設定できない)。行レベル制御はユーザー環境変数+ビュー抽出条件(GET_USER_INFO関数)で実現。</li>
+  <li><b>ログ</b>: SQLログ(全SQL文)・ACCESSログ(ログイン/アウト)・OPERATIONログ(更新操作)・COMMITログ(DB更新)・IMPORTログ等を出力可能——「誰が・いつ・何のSQLを実行したか」の証跡が既に取れる製品であり、監査説明の土台になる。</li>
+</ul>
+</section>
+
+<section id="wingarc">
+<h2>3. ウイングアークのAI対応の現在地(2026年8月末)</h2>
+<div class="tw"><table>
+  <tr><th>機能・製品</th><th>実体</th><th>Copilot活用構想との関係</th></tr>
+  <tr><td><b>Dr.Sum Copilot</b>(2025年4月〜SQL解説提供)</td><td>SQL生成・解説・エラー解析の<b>開発支援機能</b>。顧客契約のOpenAI/Azure OpenAI APIキー持ち込み型</td><td><b>M365 Copilotとは無関係</b>。名称混同に最注意。データがどのAIに送られるかを自社APIキーで統制できる点は評価材料</td></tr>
+  <tr><td><b>Dr.Sum Local MCP Server</b>(2025年10月15日公開、11月28日Cloud対応)<span class="badge b-ok">検証済</span></td><td>生成AI(Claude Desktop等のMCPホスト)から自然言語でDr.SumへSELECT実行等ができるローカル(STDIO)型モジュール。既定でデータ更新無効・Dr.Sumユーザー権限に依存</td><td><b>「直接接続」型でクッションなし</b>。設定例は管理者資格情報の固定埋め込みで、本人権限トリミング・監査は自前設計。RCM前提とは相容れない比較対象として整理(5章e案)</td></tr>
+  <tr><td><b>TROCCO×Dr.Sum連携</b>(2026年8月5日正式リリース)<span class="badge b-ok">検証済</span></td><td>「基幹データ→Dr.Sum→MCP→AIエージェント」構成をベンダー公式のリファレンスとして提示。リバースETL(分析結果をSharePoint Excel等へ還元)も</td><td>業界の方向性はまさに掛け声と同じ——だからこそ統制設計の先回りに価値がある。リバースETLの「SharePointへの還元」は当方のクッション案(一方向配置)と同型</td></tr>
+  <tr><td>MotionBoard AIウィジェット(2025年12月20日Cloud提供開始)</td><td>自然言語でダッシュボード自動生成。AIポイント課金・外部AI契約不要</td><td>BI画面内で完結するAI。M365 Copilot非経由の「もう一つの生成AI経路」としてAI利用ルール上の整理対象</td></tr>
+  <tr><td>dejiren(Teams公式コネクタあり)</td><td>iPaaS。Teamsをフロントに生成AIフロー実行可</td><td>M365 Copilotを経由しない別系統AI経路。RCM整理ではCopilotと区別して扱える(=Copilot側の前提を汚さない)</td></tr>
+  <tr><td><b>M365 Copilot/Copilot Studio向け公式コネクタ・エージェント</b></td><td><b>存在しない</b>(日英調査で不存在を確認)<span class="badge b-ok">検証済</span></td><td>「うっかり繋がる」公式経路がない=接続は全て意図的な構築。統制の主導権がこちらにある</td></tr>
+</table></div>
+</section>
+
+<section id="ictrl">
+<h2>4. 内部統制の論拠整理(出典つき)</h2>
+<h3>4-1. DWH/BIはいつJ-SOXスコープに入るか</h3>
+<ul>
+  <li>判断軸は<b>「財務報告の作成過程(取引の開始・記録・処理・報告)に関与するか」「キーコントロールがそのシステムに依拠するか」</b>(実施基準Ⅱ3(7)⑤、金融庁2023年改訂)。DWH/BIを名指しで対象とする基準はない。<span class="badge b-ok">実施基準原文確認</span></li>
+  <li>ただし経産省<b>「システム管理基準追補版(財務報告に係るIT統制ガイダンス)」(2024年12月全面改訂)</b>は、IT基盤質問書で「BIツール、EUCやRPA、AI等の利用状況」を<b>把握対象として明示</b>——「評価対象外=把握不要」ではない。<span class="badge b-ok">追補版原文確認</span></li>
+  <li>実務の整理(米国SOX実務): データ基盤は<b>System of Record(記録)/Aggregation(集計・変換)/Reporting(可視化・提示)</b>の3層で捉え、Reporting層は重い変換がなければITGC負担を軽減できる。ただし——</li>
+</ul>
+<h3>4-2. IPE(企業作成情報)とEUCの統制 — クッション設計の核心論点</h3>
+<ul>
+  <li><b>そのレポート・抽出データに統制やマネジメントレビューが「依拠」するなら、IPEとして完全性・正確性の検証(再実行・独立ソースとの突合・抽出パラメータ確認)が必要</b>になる。ITGCが有効なら効率化でき、無効なら都度手検証という重い負担になる。</li>
+  <li>スプレッドシート統制(追補版第Ⅳ章4(4)): 作成者/利用者の分離、文書化、改ざん防止、検算可能性等の統制目標が具体化されている。<b>「Dr.SumからExcelを落として加工」という現行運用は本来この統制の射程</b>であり、クッションを「統制された自動エクスポート」に置き換えることは、EUCリスクの低減として説明できる(=攻めの材料にもなる)。</li>
+  <li>生成AIの統制: 追補版コラムは「業務プロセスにAIを使う場合、<b>出力の正確性・妥当性のチェック・承認をプロセスに組み込む</b>」ことを求める。JICPA研究文書第11号(2024年8月)も同方向。→ Copilot出力を財務数値の判断にそのまま使わせない(人が確認する参照支援に留める)設計が論拠になる。</li>
+  <li>もう一つの実務論点: IT全般統制の<b>過年度評価結果の継続利用は「IT環境に重要な変更がない」ことが前提</b>(実施基準)。Copilot連携の追加は「IT環境の変化」として監査人協議の対象になり得る——1章の「先に協議」の根拠。</li>
+</ul>
+<div class="note"><b>要点:</b> 「参照のみなら評価対象外」と明文化した基準・公式見解は存在しない(調査で不存在を確認)。あるのは「関与と依拠で決まる」という原則と、参照層の負担軽減という実務整理だけ。<b>だから個社の扱いは監査法人との合意事項であり、既にRCM対象外合意を持つ当該環境では、その合意文言の射程を協議することが全ての出発点になる。</b></div>
+</section>
+<section id="cushion">
+<h2>5. クッション設計パターン比較と推奨たたき台</h2>
+<h3>5-1. パターン比較表(全て技術仕様は一次資料で検証済み)</h3>
+<div class="tw"><table>
+  <tr><th>案</th><th>経路</th><th>技術上の実現性</th><th>統制上の性格</th><th>費用</th></tr>
+  <tr><td><b>(a) 定型レポート配置</b><span class="badge b-rec">最小構成</span></td><td>Dr.Sum(Datalizer/Connect)→<b>PDF/PPTX化した定型レポート</b>→SharePoint→M365 Copilot/エージェントが参照</td><td>◎ 既存運用の自動化。<b>注意: Excel/CSVのまま置くのは不可</b>——M365 Copilotのセマンティックインデックス対応はWord/PPT/PDF/aspx/OneNoteのみでxlsx/csvは対象外、Copilot StudioのSharePointナレッジも実質DOC/PPT/PDFのみ<span class="badge b-ok">公式仕様確認</span></td><td>静的スナップショット=改ざん・鮮度の統制が焦点。IPE論点は「レポート作成ジョブの統制」に集約でき、現行のEUC(手動Excel加工)より統制は強化される</td><td>追加ゼロ</td></tr>
+  <tr><td><b>(b) Dataverse一方向コピー</b><span class="badge b-rec">構造化の本命</span></td><td>Dr.Sum→(Connect/TROCCOでCSV、またはODBC+データゲートウェイ)→<b>Power Platformデータフローでスケジュール取込→Dataverse読取専用テーブル</b>→Copilot Studioナレッジ(15テーブル/ソース、列シノニム・用語集で意味付け可)</td><td>◎ 全部品が公式仕様。実行時は<b>利用者本人のEntra ID+Dataverseセキュリティロール</b>で権限判定。少量ならSharePointリスト(先頭2,048行制約)でも代替可</td><td>一方向・バッチ・読取専用。<b>基幹/DWHに触れるIDは取込ジョブのサービスアカウントに一本化</b>され、参照はコピーに対する本人権限+Purview監査(CopilotInteractionにAccessedResources記録)という説明構造が作れる</td><td>追加ゼロ(Dataverse容量内)</td></tr>
+  <tr><td><b>(c) Power BI経路</b></td><td>Dr.Sum→公式Power BIコネクタ→セマンティックモデル→<b>Copilot in Power BI</b>またはM365 Copilotからの直接照会(Fabric data in Microsoft Copilot設定)</td><td>○ 公式対応だが、Copilot in Power BIは<b>有償Fabric容量F2以上(またはP1以上)が必須</b>・Pro/PPU単独不可・日本テナントは域外AI処理の管理者同意が必要<span class="badge b-ok">検証済</span></td><td>RLS等の統制は強いが、Fabricという新しい統制面(容量・テナント設定・監査)が増える</td><td><b>Fabric容量費が発生</b>(追加コスト不可の制約に抵触)</td></tr>
+  <tr><td>(d) Copilotコネクタ(Synced)</td><td>行データをカスタムコネクタでGraphインデックスへ取込</td><td>○ インデックス化はM365ライセンスで追加費用なしに変更済み(2026年6月版Learn)。開発量は大</td><td>データがM365側に複製される+コネクタ開発・ACL設計の統制が自前</td><td>開発工数大</td></tr>
+  <tr><td><b>(e) 直接接続(比較対象・非推奨)</b></td><td>Dr.Sum Local MCP Server、またはCopilot StudioのPower Platformコネクタ・リアルタイムナレッジ(プレビュー)</td><td>技術的には最も新しいが、MCPは管理者資格情報の固定例・プレビュー段階</td><td><b>「基幹側への実行時接続」そのものでRCM全称前提と相容れない</b>。掛け声がこれを指しているなら、1章の協議が前提になることを示す説明材料として使う</td><td>—</td></tr>
+</table></div>
+
+<h3>5-2. 推奨たたき台(段階案) <span class="badge b-rec">たたき台</span></h3>
+<div class="flow">
+<b>フェーズ0(協議)</b>: 監査法人と前提文言の整理(5-4の論点リスト)。ここが通らない限り着手しない。<br>
+<b>フェーズ1(案a)</b>: 月次・週次の定型レポート(例: 部門別実績サマリー)をDr.Sum ConnectでPDF/PPTX化しSharePointの読取専用ライブラリへ自動配置→Copilot/エージェントの参照対象に。既存の「Excelを落として配る」EUC運用の置き換えとして説明。<br>
+<b>フェーズ2(案b)</b>: 参照ニーズの高い集計データ(例: 勘定科目別・工事別の月次確定値)をDataverseへ一方向コピーし、Copilot Studioエージェントのナレッジ化。列シノニムで業務用語を教え、「人が最終判断・出力は参照支援」の設計書を証跡として整備。<br>
+<b>拡張判断</b>: 案cはFabric費用が許容される場合のみ。案eは中期の業界動向(TROCCO×Dr.Sum×MCPのリファレンス構成)として情報提供に留める。
+</div>
+
+<h3>5-3. どの案でも共通の統制設計(監査説明の型)</h3>
+<ul>
+  <li><b>ID分離</b>: 基幹/DWHに触れるのは抽出ジョブのサービスアカウントのみ。利用者はコピーに本人IDでアクセス(権限トリミング)。</li>
+  <li><b>一方向性</b>: 書き戻し経路を作らない(Dr.Sum側ビューは仕様上SELECTのみ、M365側からの逆流なし)。</li>
+  <li><b>証跡</b>: Dr.Sum側のSQLログ/IMPORTログ+M365側のPurview監査(CopilotInteraction: 誰が・いつ・どのリソースで回答を得たか)+抽出ジョブの実行ログ、で全経路を追跡可能に。</li>
+  <li><b>IPE対応</b>: 抽出定義(ソース・条件・期間)の文書化と変更管理、件数・合計値のコントロールトータル照合をジョブに組込み。</li>
+  <li><b>AI出力の扱い</b>: 財務数値の確定判断には使わない(参照支援・下書きまで)を利用ルールに明記——追補版コラム・JICPA研究文書と整合。</li>
+</ul>
+
+<h3>5-4. 監査法人との協議論点リスト(フェーズ0用)</h3>
+<ol>
+  <li>現行合意の文言確認: 「一切連携していない」の射程(実行時接続のみか、バッチ抽出データの参照も含むか)。</li>
+  <li>提案する前提の改定案: 「基幹・DWHへの実行時接続はなし。統制された一方向バッチ抽出による読取専用コピーのみをCopilotが参照」への変更可否。</li>
+  <li>対象データの限定: 財務報告の確定プロセスに使われないデータ(参考情報・実績サマリー)から開始する段階設計の可否。</li>
+  <li>IPEの扱い: Copilot参照用コピーは監査上のIPEに該当するか。該当する場合の完全性・正確性統制の要求水準。</li>
+  <li>IT環境変更の影響: 過年度評価結果の継続利用への影響有無。</li>
+  <li>証跡の要求: 上記5-3の証跡設計で足りるか(Purview監査ログの提示方法含む)。</li>
+</ol>
+</section>
+
+<section id="box">
+<h2>6. Box×M365 Copilot 4方式の全体マップ</h2>
+<div class="tw"><table>
+  <tr><th></th><th>①エージェント方式</th><th>②MCP方式</th><th>③Synced型コネクタ</th><th>④Power Platform/APIカスタム</th></tr>
+  <tr><td><b>正式名称</b></td><td><b>Box AI Agent for Microsoft 365 Copilot</b>(サポート記事では「Box AI Agent in Copilot」)</td><td><b>Box MCP Server</b>(リモート、mcp.box.com)+Copilot Studio MCP統合。認定コネクタ「Box MCP Server (Preview)」あり</td><td>Box社製<b>Copilotコネクタ(Synced)</b>「Certified for Microsoft 365 Copilot」(Microsoft製ギャラリーにBoxは無く、パートナー製)</td><td>Microsoft発行のBox標準コネクタ(Power Platform)/Box Platformアプリ(CCG認証)+Box AI API</td></tr>
+  <tr><td><b>提供状況</b></td><td>2025年5月15日発表→「Launched」(GA日付の明記なし<span class="badge b-ng">未確認</span>)。7月調査時点の「GA・推奨主軸」と整合</td><td>Box MCP: 2025年8月GA。Copilot Studio MCP: 2025年5月GA。認定コネクタはLearn上Preview表記のまま(2025-11-19更新)</td><td>提供中(<b>Boxへの申請フォーム提出制</b>・セルフサービス不可)</td><td>提供中(標準コネクタ)/自社開発</td></tr>
+  <tr><td><b>仕組み</b></td><td><b>インデックス不要・Box APIをリアルタイム呼び出し</b>(FAQ明記)。M365側にコンテンツ複製なし</td><td>MCPツール(検索・複数ファイルAI Q&A・メタデータ抽出等)を実行時呼び出し。ツール定義はサーバー側から動的反映</td><td><b>コンテンツ+ACLをM365のGraphインデックスへ複製</b>(ユーザーあたり最新+お気に入り最大20万件)</td><td>ファイルCRUD(75MB上限等)/Box AI APIはAIユニット課金</td></tr>
+  <tr><td><b>読み書き</b></td><td><b>初期リリースは読み取り専用</b>(検索・要約・Q&A)。2026年4月にMicrosoftが書き込み系(Box Hubs作成等)を予告</td><td>ツール一覧に書き込み系あり。ただし<b>Box管理コンソールで「読み取り専用ツールのみ有効」を全社強制可能</b>(変更は監査ログに記録)</td><td>読み取りクロールのみ(ソースへの書込なし)。ただし複製が発生</td><td>コネクタは読み書き両方(アクション次第)</td></tr>
+  <tr><td><b>ライセンス・費用</b></td><td>全Boxプランに含まれ<b>Box AIユニット非消費</b>・「Copilotのティアに関係なく」利用可(Box FAQ)。下位プランの扱いに記事間差<span class="badge b-ng">要確認</span></td><td>Box側: Businessプラン以上。M365側: 認定コネクタはPremiumクラス</td><td>要件: Boxユーザー5万人未満・BoxとMicrosoftのメール一致等。インデックス化自体はM365ライセンスで追加費用なし(2026年6月版)。<b>Copilot回答に使うにはM365 Copilot(またはE7)必須</b></td><td>標準コネクタは追加費用なし(SSO接続非対応)。Box AI APIはプラン別AIユニット(Enterprise=1,000/月等)</td></tr>
+  <tr><td><b>利用場所</b></td><td>Copilot Chat/Teams/Word/Excel/PowerPoint(サードパーティエージェント対応面すべて)</td><td>Copilot Studioエージェント(生成オーケストレーション必須)。M365 Copilot本体のMCPベースエージェントは2025年11月から(MC1169071)</td><td>Microsoft Search+Copilotグラウンディング</td><td>Copilot Studioのツール/フロー/アプリ</td></tr>
+</table></div>
+<p class="small">補足: MicrosoftのFederated(フェデレーテッド)コネクタ一覧(2026年8月時点)に<b>Boxは含まれない</b>——「フェデレーテッド方式のBox連携」は現存しない<span class="badge b-ok">一覧全カテゴリ確認済</span>。また2025年11月のIgniteでBoxは「Apps in Copilot」ローンチパートナー、2026年5月にはCopilot Cowork×Box MCP連携も発表されており、エージェント方式とMCP方式は今後も本線として拡張が続く見込み。</p>
+</section>
+<section id="identify">
+<h2>7. 方式判別ガイド — どの画面を見れば分かるか</h2>
+<p>文書に「Box×Copilot連携」とだけ書かれている場合、以下の順で管理画面を確認すれば方式を特定できる(いずれも読み取り確認のみで安全)。</p>
+<div class="tw"><table>
+  <tr><th>#</th><th>確認場所</th><th>見るもの</th><th>あった場合の判定</th></tr>
+  <tr><td>1</td><td><b>M365管理センター > Copilot > コネクタ(Connectors) > 「Your connections」タブ</b>(AI administratorロール要)</td><td>接続一覧に「Box」行があるか。状態(Syncing/Ready等)・最終同期時刻も表示</td><td>あれば<b>③Synced型コネクタ導入済み</b>=Boxコンテンツの一部がM365側インデックスに複製されている</td></tr>
+  <tr><td>2</td><td><b>M365管理センター > エージェント管理(All Agents/統合アプリ)</b></td><td>「Box」エージェントの展開・許可状況(ユーザー/グループ割当、ブロック有無)</td><td>あれば<b>①エージェント方式</b>。注意: <b>Box for Teams統合が有効な環境ではユーザーに自動追加される場合がある</b>(Box公式明記)——「入れた覚えがないのに存在する」パターンの正体</td></tr>
+  <tr><td>3</td><td><b>M365管理センター > Agents > Tools(ツールレジストリ)</b></td><td>MCPサーバーの登録・ブロック状況</td><td>Box系があれば<b>②MCP方式</b>の利用形跡</td></tr>
+  <tr><td>4</td><td><b>Copilot Studio > 各エージェント > ツール一覧</b>/PPACの各環境「接続」一覧とDLPポリシー</td><td>「Box MCP Server」「Box」コネクタの追加有無。DLPでBoxコネクタがBusiness/Non-business/Blockedのどれか</td><td>あれば<b>②MCP方式または④コネクタ方式</b>をエージェントが使用中</td></tr>
+  <tr><td>5</td><td><b>Box管理コンソール > Integrations(MCP Server Admin Controls)</b></td><td>MCPサーバーの有効化状況と許可ツール設定(全ツール/読み取り専用のみ/読み書き/カスタム)</td><td>有効なら②の受け口が開いている。<b>「読み取り専用ツールのみ有効」設定の現在値はここで確認</b></td></tr>
+  <tr><td>6</td><td><b>Box管理コンソール > アプリ承認一覧/Developer Console</b></td><td>承認済みカスタムアプリ(CCG/JWT)のクライアントIDと権限レベル</td><td>あれば<b>④APIカスタム連携</b>の存在</td></tr>
+  <tr><td>7</td><td><b>Boxサポートとのやり取り記録</b></td><td>Copilotコネクタ(Synced)のオンボーディング申請の有無</td><td>③は申請制のため、導入していれば必ず申請記録が残っている</td></tr>
+</table></div>
+<div class="note"><b>用語からの推定(画面確認前のあたり付け):</b> 文書に「エージェント」「Copilotの中でBoxに質問」とあれば①、「MCP」「Copilot Studio」とあれば②、「コネクタ」「インデックス」「検索に出る」とあれば③の可能性が高い。7月の当方調査(Box×Copilot 4方式比較)ではBox AI Agent=①を推奨主軸と整理しており、参画先の記載が2025年後半以降の資料なら①である可能性が最も高い。</div>
+</section>
+
+<section id="boxgov">
+<h2>8. Box方式別の統制・監査比較(RCM・参照系維持の観点)</h2>
+<h3>8-1. 統制の分担構造</h3>
+<div class="tw"><table>
+  <tr><th>観点</th><th>①エージェント</th><th>②MCP</th><th>③Synced</th></tr>
+  <tr><td>データの所在</td><td><b>Boxに留まる</b>(実行時取得のみ)</td><td><b>Boxに留まる</b>(実行時取得のみ)</td><td><b>M365側に複製される</b>(最大20万件/人)——情報資産管理の再整理が必要</td></tr>
+  <tr><td>権限の通り方</td><td>利用者本人のBox権限(OAuth。BoxとMicrosoftのID不一致でも可)</td><td>利用者本人のBox権限(OAuth)。スコープは上限、実権限は本人分のみ</td><td>ACL同期でソース権限を再現(メール一致が要件)</td></tr>
+  <tr><td>読み書きの強制</td><td>初期は読み取り専用(製品仕様依存)。<b>書き込み拡張が予告済み→リリースノート監視が運用課題</b></td><td><b>Box管理コンソールで「読み取り専用のみ」を全社強制可+設定変更はSecurity Logsに記録</b>——参照系維持を「設定」で担保できる唯一の方式</td><td>ソースへの書込なし(複製のみ)</td></tr>
+  <tr><td>Microsoft側監査</td><td>Purview監査のCopilotInteraction(AgentId/AgentName、AccessedResources、read/create/modify)に記録</td><td>Copilot Studio経由はPurviewのCopilot Studio監査+コネクタ基盤のためPower Platform DLP適用可</td><td>Microsoft Search/Copilot利用として記録</td></tr>
+  <tr><td>Box側監査</td><td>MCP Server Activity Report/AIインサイト(Total AI Activity等)。クエリ単位のイベント仕様は<span class="badge b-ng">未確認</span></td><td>同左+ツール設定変更の監査ログ</td><td>クロールアクセスのイベント</td></tr>
+</table></div>
+<h3>8-2. 統制上の重要な非対称(方式共通)</h3>
+<ul>
+  <li><b>Purview DLP for M365 CopilotはBoxコンテンツに効かない</b>: 同ポリシーの適用条件は秘密度ラベル付きのM365内ファイル・メール等に限られ、コネクタ経由の外部コンテンツを条件にする定義は存在しない(2026年6月版Learnで確認)。→ <b>機微制御はBox側で担保する</b>: Box Shieldの分類ラベル+アクセスポリシー(AIエージェント経由アクセスも分類・保持・リーガルホールドに従うとBoxが表明)、Shield Pro(2025年12月〜)のAI自動分類。</li>
+  <li><b>学習・保持の説明材料</b>: Box AIは「顧客データでモデル学習しない・質問/回答を保存せず応答後即時削除」を公式表明(モデルはAzure/GCPホスト)。ただしAI処理のリージョン(Box Zones Japanはコンテンツ保管のみ)は<span class="badge b-ng">未確認</span>で、レジデンシー要件がある場合は個別確認事項。</li>
+  <li><b>RCMとの関係の整理</b>: Boxはファイル基盤であり「基幹システム」ではないため、RCM対象外合意(基幹非連携)の文言には直接触れない。ただし「全エージェント参照系のみ」の方針維持の観点では、②のBox側read-only強制+①の機能拡張監視+③を新規導入しない(複製を増やさない)、が現行方針と最も整合的な組み合わせになる。</li>
+</ul>
+</section>
+
+<section id="unverified">
+<h2>9. 未確認事項(断定を避けた箇所)</h2>
+<ul>
+  <li><b>Dr.Sum系:</b> Ver.6.0のGA時期・機能(先行公開段階)。Local MCP Serverの追加費用有無(モジュール提供で無償と推測、明文未確認)。Datalizerの定期配信機能の有無。列単位アクセス制御の明文仕様。Local MCP ServerとCopilot Studio(リモートMCP前提)の接続可否——ベンダーのサポート表明なし。</li>
+  <li><b>内部統制系:</b> 「参照のみなら評価対象外」の公式明文は不存在(実務整理のみ)。国内で「DWH→緩衝層→M365 Copilot」を内部統制文脈まで含め公開した一次事例は未発見(=先行整理としての価値がある領域)。</li>
+  <li><b>クッション系:</b> CopilotコネクタのインデックスクォータのMC番号・移行日。SharePointリストナレッジのGA/プレビュー区分。M365 CopilotがSharePoint上のxlsx/csvを字句検索経由でどこまで使えるかの体系的仕様(セマンティック対象外は確定)。</li>
+  <li><b>Box系:</b> Box AI Agent/リモートMCPの正確なGA日付(「Launched」表示のみ)。下位プラン(Business Plus以下)のAIユニット要否(公式記事間で記載差)。無償Copilot Chatのみの環境での動作条件とMicrosoft側従量課金の関係。取得コンテンツ断片のMicrosoft側保持期間。書き込み系拡張(Box Hubs作成等)の現在の提供状況(2026年4月「近日」以降の続報未確認)。Box AI処理のリージョン。クエリ単位のBox側監査イベント仕様。</li>
+</ul>
+</section>
+
+<section id="sources">
+<h2>10. 主要出典</h2>
+<ul class="small">
+  <li><b>Dr.Sum/ウイングアーク:</b> <a href="https://corp.wingarc.com/public/202312/news2664.html" target="_blank" rel="noopener">Ver.5.7提供開始(公式)</a> ／ <a href="https://www.wingarc.com/product/dr_sum/alignment/index.html" target="_blank" rel="noopener">生成AI連携ページ(MCP/Copilot)</a> ／ <a href="https://navi.wingarc.com/product/drsum/24057" target="_blank" rel="noopener">Local MCP Server(TECH BLOG)</a> ／ <a href="https://corp.wingarc.com/public/202608/news3013.html" target="_blank" rel="noopener">TROCCO連携(2026-08-05)</a> ／ <a href="https://cs.wingarc.com/en/bi_linkage" target="_blank" rel="noopener">BIツール接続対応(Power BI等)</a> ／ <a href="https://cloud.watch.impress.co.jp/docs/news/2007586.html" target="_blank" rel="noopener">Dr.Sum Copilot(SQL解説)</a></li>
+  <li><b>内部統制:</b> <a href="https://www.fsa.go.jp/news/r4/sonota/20230407/20230407.html" target="_blank" rel="noopener">金融庁 実施基準2023年改訂</a> ／ <a href="https://www.meti.go.jp/policy/netsecurity/docs/secgov/2024_ZaimuHoukokuNiKakaruITTouseiGuidance.pdf" target="_blank" rel="noopener">経産省 システム管理基準追補版(2024年12月・BI/EUC/AI例示・スプレッドシート統制)</a> ／ <a href="https://jicpa.or.jp/specialized_field/20240813dfu.html" target="_blank" rel="noopener">JICPA研究文書第11号(監査におけるAI利用)</a> ／ <a href="https://www.internalauditcollective.com/newsletters/itgc-scoping-for-data-lakes-and-data-warehouses-key-considerations-and-common-challenges" target="_blank" rel="noopener">DWHのITGCスコーピング3層整理</a> ／ <a href="https://www.mgocpa.com/perspective/it-audit-considerations-information-produced-by-the-entity/" target="_blank" rel="noopener">IPE統制の実務</a></li>
+  <li><b>クッション技術:</b> <a href="https://learn.microsoft.com/en-us/microsoftsearch/semantic-index-for-copilot" target="_blank" rel="noopener">セマンティックインデックス対応形式(xlsx/csv対象外)</a> ／ <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/requirements-quotas" target="_blank" rel="noopener">Copilot Studioナレッジの制限(SharePoint/リスト)</a> ／ <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/knowledge-add-dataverse" target="_blank" rel="noopener">Dataverseナレッジ</a> ／ <a href="https://learn.microsoft.com/en-us/power-apps/maker/data-platform/create-and-use-dataflows" target="_blank" rel="noopener">データフロー(スケジュール取込)</a> ／ <a href="https://learn.microsoft.com/en-us/power-bi/create-reports/copilot-introduction" target="_blank" rel="noopener">Copilot in Power BI要件(F2以上)</a> ／ <a href="https://learn.microsoft.com/en-us/purview/audit-copilot" target="_blank" rel="noopener">Purview監査(CopilotInteraction)</a></li>
+  <li><b>Box:</b> <a href="https://blog.box.com/introducing-box-ai-agent-microsoft-365-copilot-0" target="_blank" rel="noopener">Box AI Agent発表(公式ブログ)</a> ／ <a href="https://support.box.com/hc/en-us/articles/46990013796755-Box-AI-Agent-in-Copilot-Frequently-Asked-Questions" target="_blank" rel="noopener">同FAQ(インデックス不要・ティア不問)</a> ／ <a href="https://support.box.com/hc/en-us/articles/43974584000659-Announcing-the-new-remote-Box-MCP-Server-GA-release-Aug-2025" target="_blank" rel="noopener">Box MCP Server GA(2025-08)</a> ／ <a href="https://support.box.com/hc/en-us/articles/50837641642643-Manage-Box-MCP-Server-Tool-Access" target="_blank" rel="noopener">MCPツールの読み取り専用強制</a> ／ <a href="https://support.box.com/hc/en-us/articles/4403605037587" target="_blank" rel="noopener">Box社製Copilotコネクタ(申請制)</a> ／ <a href="https://learn.microsoft.com/en-us/microsoft-365/copilot/connectors/prerequisites" target="_blank" rel="noopener">Copilotコネクタのライセンス条件</a> ／ <a href="https://learn.microsoft.com/en-us/microsoft-365/copilot/connectors/federated-connectors-overview" target="_blank" rel="noopener">Federatedコネクタ一覧(Box不在)</a> ／ <a href="https://learn.microsoft.com/en-us/purview/dlp-microsoft365-copilot-location-learn-about" target="_blank" rel="noopener">DLP for Copilotの適用範囲</a> ／ <a href="https://japan.box.com/blog/introducing-box-ai-agent-microsoft-365-copilot" target="_blank" rel="noopener">Box Japan公式ブログ(日本語)</a></li>
+</ul>
+</section>
+
+</main>
+<footer>
+  <p>本報告書は2026-08-31時点の公開情報(一次資料優先)に基づく。製品仕様・提供状況は変化が速いため、実施判断の際は各出典の最新版を確認のこと。未確認事項は9章に明示。外部リンクは新しいタブで開く。</p>
+</footer>
+</body>
+</html>
